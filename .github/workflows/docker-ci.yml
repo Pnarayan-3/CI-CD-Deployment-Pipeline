@@ -35,18 +35,33 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Generate Docker image tags
+        id: meta
+        run: |
+          echo "sha_tag=sha-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "latest_tag=latest" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build Docker image
         run: |
-          docker build \
-            -t terraform-cicd-demo:${{ github.sha }} \
+          docker build --pull \
+            -t terraform-cicd-demo:${{ steps.meta.outputs.sha_tag }} \
             .
+
+          if [ -n "${{ steps.meta.outputs.latest_tag }}" ]; then
+            docker tag \
+              terraform-cicd-demo:${{ steps.meta.outputs.sha_tag }} \
+              terraform-cicd-demo:latest
+          fi
 
       - name: Start Docker container
         run: |
           docker run -d \
             -p 8080:80 \
             --name terraform-demo \
-            terraform-cicd-demo:${{ github.sha }}
+            terraform-cicd-demo:${{ steps.meta.outputs.sha_tag }}
 
       - name: Wait for application startup
         run: sleep 5
@@ -54,14 +69,12 @@ jobs:
       - name: Validate application response
         run: |
           curl --fail http://localhost:8080 -o response.html
-
           grep -q "From Code to" response.html
-
           echo "Docker application health check passed!"
 
-      - name: Display Docker container information
+      - name: Display Docker image information
         if: always()
-        run: docker ps -a
+        run: docker images terraform-cicd-demo
 
       - name: Clean up Docker container
         if: always()
