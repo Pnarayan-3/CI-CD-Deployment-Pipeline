@@ -16,7 +16,8 @@ on:
       - '.github/workflows/release.yml'
       - '.github/workflows/changelog.yml'      
       - '.github/workflows/docker-ci.yml'
-      - '.github/workflows/docker-security.yml'      
+      - '.github/workflows/docker-security.yml'
+      - '.github/workflows/docker-publish.yml'      
 
   pull_request:
     branches:
@@ -31,7 +32,8 @@ on:
       - '.github/workflows/release.yml'
       - '.github/workflows/changelog.yml'
       - '.github/workflows/docker-ci.yml'
-      - '.github/workflows/docker-security.yml'       
+      - '.github/workflows/docker-security.yml'
+      - '.github/workflows/docker-publish.yml'       
 
   workflow_dispatch:
 
