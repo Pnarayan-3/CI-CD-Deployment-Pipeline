@@ -33,8 +33,9 @@ on:
       - '.github/workflows/changelog.yml'
       - '.github/workflows/docker-ci.yml'
       - '.github/workflows/docker-security.yml'
-      - '.github/workflows/docker-publish.yml'       
-
+      - '.github/workflows/docker-publish.yml'
+      - '.github/workflows/docker-pull-test.yml'      
+       
   workflow_dispatch:
 
 permissions:
