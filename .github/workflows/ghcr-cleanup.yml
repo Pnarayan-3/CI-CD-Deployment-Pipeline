@@ -1,0 +1,48 @@
+---
+name: GHCR Image Cleanup
+
+on:
+  schedule:
+    - cron: '30 18 * * 0'
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  cleanup:
+    name: Remove Old Untagged Images
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Delete old untagged container versions
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+          PACKAGE: ci-cd-deployment-pipeline
+        run: |
+          echo "Checking GHCR package: $PACKAGE"
+
+          gh api \
+            --paginate \
+            "/users/$OWNER/packages/container/$PACKAGE/versions" \
+            --jq '.[] | select((.metadata.container.tags | length) == 0) | .id' \
+            > version_ids.txt
+
+          if [ ! -s version_ids.txt ]; then
+            echo "No untagged versions found."
+            exit 0
+          fi
+
+          while read -r VERSION_ID; do
+            echo "Deleting untagged version: $VERSION_ID"
+
+            gh api \
+              --method DELETE \
+              "/users/$OWNER/packages/container/$PACKAGE/versions/$VERSION_ID"
+
+          done < version_ids.txt
+
+          echo "Cleanup completed."
