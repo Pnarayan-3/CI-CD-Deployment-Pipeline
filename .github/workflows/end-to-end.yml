@@ -18,7 +18,8 @@ on:
       - '.github/workflows/docker-ci.yml'
       - '.github/workflows/docker-security.yml'
       - '.github/workflows/docker-publish.yml'
-      - '.github/workflows/ghcr-cleanup.yml'          
+      - '.github/workflows/ghcr-cleanup.yml'
+      - '.github/workflows/docker-deploy.yml'           
 
   pull_request:
     branches:
@@ -36,7 +37,8 @@ on:
       - '.github/workflows/docker-security.yml'
       - '.github/workflows/docker-publish.yml'
       - '.github/workflows/docker-pull-test.yml'      
-      - '.github/workflows/ghcr-cleanup.yml'      
+      - '.github/workflows/ghcr-cleanup.yml'
+      - '.github/workflows/docker-deploy.yml'      
        
   workflow_dispatch:
 
