@@ -26,7 +26,9 @@ docker run -d \
 
 echo "Waiting for previous version..."
 
-for attempt in {1..10}; do
+for ((attempt = 1; attempt <= 10; attempt++)); do
+    echo "Health check attempt: $attempt"
+
     if curl -fsS http://localhost:8080 -o /dev/null; then
         echo "Rollback successful!"
         exit 0
