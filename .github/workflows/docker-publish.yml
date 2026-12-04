@@ -47,6 +47,18 @@ jobs:
             type=raw,value=latest
             type=sha,format=long
 
+      - name: Preserve previous image
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+        run: |
+          if docker pull "$IMAGE:latest"; then
+            docker tag "$IMAGE:latest" "$IMAGE:previous"
+            docker push "$IMAGE:previous"
+            echo "Previous image preserved."
+          else
+            echo "No existing image found. This may be the first release."
+          fi
+
       - name: Build and push Docker image
         uses: docker/build-push-action@v6
         with:
