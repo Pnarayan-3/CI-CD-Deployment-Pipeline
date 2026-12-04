@@ -25,6 +25,9 @@ jobs:
     environment: ${{ inputs.environment }}
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Set lowercase image name
         id: image
         run: |
@@ -37,45 +40,89 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Pull Docker image
-        run: |
-          docker pull "${{ steps.image.outputs.name }}:latest"
-
-      - name: Deploy container
+      - name: Check previous image availability
+        id: previous
         env:
-          DEPLOY_ENV: ${{ inputs.environment }}
-          IMAGE: ${{ steps.image.outputs.name }}:latest
+          IMAGE: ${{ steps.image.outputs.name }}
         run: |
-          docker run -d \
-            --name "app-${DEPLOY_ENV}" \
-            -p 8080:80 \
-            "$IMAGE"
+          if docker pull "$IMAGE:previous"; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "Previous image is available."
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "No previous image is available."
+          fi
 
-          echo "Application deployed to ${DEPLOY_ENV}"
+      - name: Pull latest image
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+        run: |
+          docker pull "$IMAGE:latest"
+
+      - name: Deploy new version
+        id: deployment
+        continue-on-error: true
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+        run: |
+          docker rm -f terraform-demo 2>/dev/null || true
+
+          docker run -d \
+            --name terraform-demo \
+            -p 8080:80 \
+            "$IMAGE:latest"
 
       - name: Verify deployment
+        id: health
+        if: always()
+        continue-on-error: true
         run: |
-          for attempt in {1..10}; do
+          for ((attempt = 1; attempt <= 10; attempt++)); do
             if curl -fsS http://localhost:8080 -o response.html; then
-              break
+              if grep -q "From Code to" response.html; then
+                echo "Deployment health check passed!"
+                exit 0
+              fi
             fi
+
+            echo "Health check attempt $attempt failed."
             sleep 2
           done
 
-          test -s response.html
-          grep -q "From Code to" response.html
+          echo "Deployment health check failed."
+          exit 1
 
-          echo "Deployment verification successful!"
+      - name: Rollback on failure
+        if: >-
+          always() &&
+          (
+            steps.deployment.outcome == 'failure' ||
+            steps.health.outcome == 'failure'
+          ) &&
+          steps.previous.outputs.available == 'true'
+        env:
+          PREVIOUS_IMAGE: ${{ steps.image.outputs.name }}:previous
+        run: |
+          chmod +x scripts/docker-rollback.sh
+          ./scripts/docker-rollback.sh
+
+      - name: Report deployment failure
+        if: >-
+          always() &&
+          (
+            steps.deployment.outcome == 'failure' ||
+            steps.health.outcome == 'failure'
+          )
+        run: |
+          echo "New deployment failed."
+          echo "Rollback was attempted if a previous image existed."
+          exit 1
 
       - name: Display deployment information
         if: always()
-        run: |
-          docker ps -a
+        run: docker ps -a
 
-      - name: Clean up deployment container
+      - name: Clean up container
         if: always()
-        env:
-          DEPLOY_ENV: ${{ inputs.environment }}
         run: |
-          docker stop "app-${DEPLOY_ENV}" || true
-          docker rm "app-${DEPLOY_ENV}" || true
+          docker rm -f terraform-demo || true
