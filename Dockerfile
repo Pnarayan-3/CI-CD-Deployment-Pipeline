@@ -1,14 +1,14 @@
-# Stage 1: Build stage
+# Build stage
 FROM alpine:3.21 AS builder
 
 WORKDIR /app
-
 COPY app/ .
 
-# Stage 2: Production stage
+# Production stage
 FROM nginx:alpine
 
-RUN apk upgrade --no-cache
+RUN apk upgrade --no-cache \
+    && rm -rf /var/cache/apk/*
 
 COPY --from=builder /app/ /usr/share/nginx/html/
 
