@@ -1,11 +1,16 @@
-# Using a lightweight Nginx image
+# Stage 1: Build stage
+FROM alpine:3.21 AS builder
+
+WORKDIR /app
+
+COPY app/ .
+
+# Stage 2: Production stage
 FROM nginx:alpine
 
-# Upgrade Alpine packages to receive available security fixes
 RUN apk upgrade --no-cache
 
-# Copy application files into Nginx web root
-COPY app/ /usr/share/nginx/html/
+COPY --from=builder /app/ /usr/share/nginx/html/
 
 EXPOSE 80
 
