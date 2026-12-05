@@ -1,4 +1,4 @@
-
+---
 services:
   web:
     build:
@@ -12,6 +12,9 @@ services:
       - "8080:80"
 
     restart: unless-stopped
+
+    mem_limit: 256m
+    cpus: 0.50
 
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
