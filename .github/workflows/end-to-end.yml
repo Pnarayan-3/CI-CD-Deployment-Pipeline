@@ -40,7 +40,8 @@ on:
       - '.github/workflows/docker-pull-test.yml'      
       - '.github/workflows/ghcr-cleanup.yml'
       - '.github/workflows/docker-deploy.yml'
-      - 'compose.yaml'      
+      - 'compose.yaml'
+      - '.github/workflows/docker-compose-ci.yml'      
        
   workflow_dispatch:
 
