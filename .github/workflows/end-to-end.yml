@@ -21,6 +21,7 @@ on:
       - ".github/workflows/ghcr-cleanup.yml"
       - ".github/workflows/docker-deploy.yml"
       - "compose.yaml"
+      - "README.md"
 
   pull_request:
     branches:
@@ -42,6 +43,7 @@ on:
       - ".github/workflows/docker-deploy.yml"
       - "compose.yaml"
       - ".github/workflows/docker-compose-ci.yml"
+      - "README.md"
 
   workflow_dispatch:
 
