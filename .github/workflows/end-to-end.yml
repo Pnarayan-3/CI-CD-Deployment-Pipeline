@@ -5,44 +5,44 @@ on:
   push:
     branches:
       - main
-      - 'feature/**'
+      - "feature/**"
     paths:
-      - 'app/**'
-      - 'scripts/**'
-      - 'terraform/**'
-      - '.github/workflows/end-to-end.yml'
-      - 'tests/**'
-      - '.github/workflows/deployment-tests.yml'
-      - '.github/workflows/release.yml'
-      - '.github/workflows/changelog.yml'      
-      - '.github/workflows/docker-ci.yml'
-      - '.github/workflows/docker-security.yml'
-      - '.github/workflows/docker-publish.yml'
-      - '.github/workflows/ghcr-cleanup.yml'
-      - '.github/workflows/docker-deploy.yml'
-      - 'compose.yaml'           
+      - "app/**"
+      - "scripts/**"
+      - "terraform/**"
+      - ".github/workflows/end-to-end.yml"
+      - "tests/**"
+      - ".github/workflows/deployment-tests.yml"
+      - ".github/workflows/release.yml"
+      - ".github/workflows/changelog.yml"
+      - ".github/workflows/docker-ci.yml"
+      - ".github/workflows/docker-security.yml"
+      - ".github/workflows/docker-publish.yml"
+      - ".github/workflows/ghcr-cleanup.yml"
+      - ".github/workflows/docker-deploy.yml"
+      - "compose.yaml"
 
   pull_request:
     branches:
       - main
     paths:
-      - 'app/**'
-      - 'scripts/**'
-      - 'terraform/**'
-      - '.github/workflows/end-to-end.yml'
-      - 'tests/**'
-      - '.github/workflows/deployment-tests.yml'
-      - '.github/workflows/release.yml'
-      - '.github/workflows/changelog.yml'
-      - '.github/workflows/docker-ci.yml'
-      - '.github/workflows/docker-security.yml'
-      - '.github/workflows/docker-publish.yml'
-      - '.github/workflows/docker-pull-test.yml'      
-      - '.github/workflows/ghcr-cleanup.yml'
-      - '.github/workflows/docker-deploy.yml'
-      - 'compose.yaml'
-      - '.github/workflows/docker-compose-ci.yml'      
-       
+      - "app/**"
+      - "scripts/**"
+      - "terraform/**"
+      - ".github/workflows/end-to-end.yml"
+      - "tests/**"
+      - ".github/workflows/deployment-tests.yml"
+      - ".github/workflows/release.yml"
+      - ".github/workflows/changelog.yml"
+      - ".github/workflows/docker-ci.yml"
+      - ".github/workflows/docker-security.yml"
+      - ".github/workflows/docker-publish.yml"
+      - ".github/workflows/docker-pull-test.yml"
+      - ".github/workflows/ghcr-cleanup.yml"
+      - ".github/workflows/docker-deploy.yml"
+      - "compose.yaml"
+      - ".github/workflows/docker-compose-ci.yml"
+
   workflow_dispatch:
 
 permissions:
@@ -111,10 +111,10 @@ jobs:
 
       - name: Run deployment tests
         run: bash tests/deployment-tests.sh
-  
+
   pr-quality-gate:
     name: PR Quality Gate
-    if: github.event_name == 'pull_request'
+    if: always() && github.event_name == 'pull_request'
     needs:
       - terraform-validation
       - terraform-security
@@ -122,8 +122,24 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Quality checks passed
-        run: echo "All required pull request quality checks passed!"
+    - name: Verify required jobs
+      env:
+        TERRAFORM_RESULT: ${{ needs.terraform-validation.result }}
+        SECURITY_RESULT: ${{ needs.terraform-security.result }}
+        DEPLOYMENT_RESULT: ${{ needs.deployment-tests.result }}
+      run: |
+        echo "Terraform: $TERRAFORM_RESULT"
+        echo "Security: $SECURITY_RESULT"
+        echo "Deployment tests: $DEPLOYMENT_RESULT"
+
+        if [[ "$TERRAFORM_RESULT" != "success" ||
+              "$SECURITY_RESULT" != "success" ||
+              "$DEPLOYMENT_RESULT" != "success" ]]; then
+          echo "One or more required checks did not pass."
+          exit 1
+        fi
+
+        echo "All required pull request quality checks passed!"
 
   production-deployment:
     name: Production Deployment
