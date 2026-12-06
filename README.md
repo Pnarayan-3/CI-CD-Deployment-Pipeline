@@ -188,7 +188,6 @@ Terraform infrastructure deployment is simulated, allowing infrastructure valida
 
 Software Developer | Cloud & DevOps | CI/CD Automation
 
-GitHub: https://github.com/Pnarayan-3
 
 ---
 
